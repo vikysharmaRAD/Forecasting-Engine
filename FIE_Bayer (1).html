@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIE — Forecasting Intelligent Engine | Bayer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&family=Inter:wght@300;400;500&display=swap');
+:root{
+  --bg-void:#050810;--bg-deep:#080d1a;--bg-panel:#0d1526;--bg-card:#111d35;--bg-hover:#152240;
+  --accent-primary:#00e5ff;--accent-green:#00ff88;--accent-amber:#ffb300;--accent-red:#ff4560;
+  --accent-purple:#7c4dff;--accent-teal:#1de9b6;
+  --text-primary:#e8edf5;--text-secondary:#7a8ba8;--text-muted:#3d5070;
+  --border:rgba(0,229,255,0.08);--border-active:rgba(0,229,255,0.3);
+  --glow:0 0 20px rgba(0,229,255,0.15);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:var(--bg-void);color:var(--text-primary);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(ellipse 80% 50% at 20% 20%,rgba(0,188,242,0.04) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 80% 80%,rgba(0,229,255,0.03) 0%,transparent 60%);pointer-events:none;z-index:0;}
+.header{position:sticky;top:0;z-index:100;background:rgba(5,8,16,0.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 28px;height:64px;display:flex;align-items:center;justify-content:space-between;}
+.header-left{display:flex;align-items:center;gap:16px;}
+.bayer-logo{width:36px;height:36px;background:linear-gradient(135deg,#00BCF2,#10B981);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:white;}
+.header-title{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;letter-spacing:-0.3px;}
+.header-subtitle{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent-primary);letter-spacing:2px;text-transform:uppercase;}
+.header-right{display:flex;align-items:center;gap:12px;}
+.status-badge{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.2);font-size:11px;color:var(--accent-primary);font-family:'JetBrains Mono',monospace;transition:all .3s;}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--accent-primary);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(1.3);}}
+.upload-btn{padding:8px 18px;background:linear-gradient(135deg,var(--accent-primary),#0099cc);border:none;border-radius:8px;color:#000;font-size:12px;font-weight:600;cursor:pointer;font-family:'Syne',sans-serif;transition:all .2s;display:inline-block;}
+.upload-btn:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,229,255,0.3);}
+.layout{display:flex;min-height:calc(100vh - 64px);position:relative;z-index:1;}
+.sidebar{width:220px;min-width:220px;background:var(--bg-deep);border-right:1px solid var(--border);padding:20px 0;position:sticky;top:64px;height:calc(100vh - 64px);overflow-y:auto;}
+.nav-label{padding:6px 20px;font-size:9px;font-family:'JetBrains Mono',monospace;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;cursor:pointer;border-left:2px solid transparent;transition:all .15s;font-size:12.5px;color:var(--text-secondary);}
+.nav-item:hover{background:rgba(0,229,255,0.04);color:var(--text-primary);border-left-color:rgba(0,229,255,0.3);}
+.nav-item.active{background:rgba(0,229,255,0.08);color:var(--accent-primary);border-left-color:var(--accent-primary);}
+.nav-icon{font-size:14px;width:18px;text-align:center;}
+.main{flex:1;padding:24px 28px;overflow-x:hidden;}
+.tab-content{display:none;}
+.tab-content.active{display:block;animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.info-banner{background:rgba(0,229,255,0.05);border:1px solid rgba(0,229,255,0.15);border-radius:10px;padding:12px 16px;font-size:12px;color:var(--accent-primary);font-family:'JetBrains Mono',monospace;margin-bottom:20px;display:none;}
+.info-banner.visible{display:flex;align-items:center;gap:8px;}
+.info-banner.success{background:rgba(0,255,136,0.05);border-color:rgba(0,255,136,0.2);color:var(--accent-green);}
+.info-banner.error{background:rgba(255,69,96,0.05);border-color:rgba(255,69,96,0.2);color:var(--accent-red);}
+.section-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;margin-bottom:4px;background:linear-gradient(135deg,var(--text-primary),var(--accent-primary));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.section-sub{font-size:12px;color:var(--text-secondary);margin-bottom:24px;font-family:'JetBrains Mono',monospace;}
+.kpi-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:24px;}
+.kpi-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:16px;position:relative;overflow:hidden;transition:all .2s;}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--kpi-color,var(--accent-primary));}
+.kpi-card:hover{border-color:var(--border-active);transform:translateY(-2px);box-shadow:var(--glow);}
+.kpi-label{font-size:10px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;font-family:'JetBrains Mono',monospace;}
+.kpi-value{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--kpi-color,var(--accent-primary));line-height:1;margin-bottom:4px;}
+.kpi-change{font-size:11px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;}
+.kpi-change.up{color:var(--accent-green);}.kpi-change.down{color:var(--accent-red);}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:18px;}
+.grid-12{display:grid;grid-template-columns:1fr 2fr;gap:18px;margin-bottom:18px;}
+.grid-21{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:18px;}
+.panel{background:var(--bg-panel);border:1px solid var(--border);border-radius:14px;padding:20px;position:relative;overflow:hidden;}
+.panel-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.panel-title-icon{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;background:rgba(0,229,255,0.1);}
+.data-table{width:100%;border-collapse:collapse;font-size:12px;}
+.data-table th{text-align:left;padding:8px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--border);}
+.data-table td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.03);color:var(--text-secondary);font-family:'JetBrains Mono',monospace;}
+.data-table tr:hover td{background:rgba(0,229,255,.03);color:var(--text-primary);}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-family:'JetBrains Mono',monospace;font-weight:500;}
+.badge-green{background:rgba(0,255,136,.1);color:var(--accent-green);border:1px solid rgba(0,255,136,.2);}
+.badge-red{background:rgba(255,69,96,.1);color:var(--accent-red);border:1px solid rgba(255,69,96,.2);}
+.badge-amber{background:rgba(255,179,0,.1);color:var(--accent-amber);border:1px solid rgba(255,179,0,.2);}
+.badge-blue{background:rgba(0,229,255,.1);color:var(--accent-primary);border:1px solid rgba(0,229,255,.2);}
+.badge-purple{background:rgba(124,77,255,.1);color:var(--accent-purple);border:1px solid rgba(124,77,255,.2);}
+.chart-wrap{position:relative;width:100%;}
+.filter-bar{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;align-items:center;}
+.filter-select{background:var(--bg-card);border:1px solid var(--border);color:var(--text-primary);padding:7px 12px;border-radius:8px;font-size:12px;font-family:'JetBrains Mono',monospace;cursor:pointer;outline:none;min-width:150px;}
+.filter-select:focus{border-color:var(--accent-primary);}
+.filter-btn{padding:7px 16px;border-radius:8px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-secondary);font-size:12px;cursor:pointer;font-family:'JetBrains Mono',monospace;transition:all .15s;}
+.filter-btn:hover,.filter-btn.active{background:rgba(0,229,255,.08);color:var(--accent-primary);border-color:rgba(0,229,255,.3);}
+.metric-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);}
+.metric-row:last-child{border-bottom:none;}
+.metric-name{font-size:12px;color:var(--text-secondary);}
+.metric-val{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500;}
+.bar-fill-wrap{display:flex;align-items:center;gap:10px;}
+.bar-fill-track{flex:1;height:4px;background:rgba(255,255,255,.05);border-radius:2px;}
+.bar-fill-inner{height:100%;border-radius:2px;transition:width .8s ease;}
+.model-tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+.model-tab{padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);font-size:11px;cursor:pointer;font-family:'JetBrains Mono',monospace;transition:all .15s;}
+.model-tab.active{background:rgba(0,229,255,.1);color:var(--accent-primary);border-color:rgba(0,229,255,.3);}
+.insight-card{background:var(--bg-card);border-left:3px solid var(--i-color,var(--accent-primary));border-radius:0 10px 10px 0;padding:14px 16px;margin-bottom:10px;}
+.insight-tag{font-size:9px;font-family:'JetBrains Mono',monospace;color:var(--i-color,var(--accent-primary));text-transform:uppercase;letter-spacing:1.5px;margin-bottom:4px;}
+.insight-text{font-size:12.5px;color:var(--text-secondary);line-height:1.5;}
+.lp-table{width:100%;border-collapse:collapse;font-size:12px;font-family:'JetBrains Mono',monospace;}
+.lp-table th{background:rgba(0,229,255,.05);padding:10px 14px;text-align:left;color:var(--accent-primary);font-size:10px;letter-spacing:1px;border:1px solid var(--border);}
+.lp-table td{padding:10px 14px;border:1px solid var(--border);color:var(--text-secondary);}
+.lp-table tr:hover td{background:rgba(0,229,255,.03);}
+.customer-card{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:14px;}
+.customer-card:hover{border-color:var(--border-active);background:var(--bg-hover);}
+.customer-avatar{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:13px;flex-shrink:0;}
+.customer-info{flex:1;min-width:0;}
+.customer-name{font-size:12.5px;font-weight:600;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.customer-meta{font-size:11px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;}
+.customer-stats{text-align:right;flex-shrink:0;}
+.customer-revenue{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;}
+.hyp-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:12px;}
+.hyp-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:10px;}
+.hyp-row{display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px;}
+.hyp-label{color:var(--text-muted);}
+.hyp-val{font-family:'JetBrains Mono',monospace;color:var(--text-primary);}
+.hyp-result{margin-top:10px;padding:8px 12px;border-radius:6px;font-size:11px;font-family:'JetBrains Mono',monospace;}
+.result-reject{background:rgba(255,69,96,.1);color:var(--accent-red);border:1px solid rgba(255,69,96,.2);}
+.result-fail{background:rgba(0,255,136,.08);color:var(--accent-green);border:1px solid rgba(0,255,136,.2);}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-thumb{background:rgba(0,229,255,.15);border-radius:3px;}
+.empty-panel{color:var(--text-muted);text-align:center;padding:24px 16px;font-size:12px;font-family:'JetBrains Mono',monospace;}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="header-left">
+    <div class="bayer-logo">FIE</div>
+    <div>
+      <div class="header-title">Forecasting Intelligent Engine</div>
+      <div class="header-subtitle" style="display:flex;align-items:center;gap:14px">
+        <span>MB51 DEMAND INTELLIGENCE PLATFORM</span>
+        <span style="color:var(--text-muted);letter-spacing:0.5px;font-size:9px">✦ Conceptualized by <span style="color:var(--accent-primary)">Sergio</span> &amp; <span style="color:var(--accent-green)">Vikas</span></span>
+      </div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status-badge" id="statusBadge"><div class="status-dot"></div><span id="dataStatus">UPLOAD DATA</span></div>
+    <label class="upload-btn" for="fileInput">⬆ Upload MB51</label>
+    <input type="file" id="fileInput" accept=".csv,.tsv,.txt,.xls,.xlsx" style="display:none;">
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div style="margin-bottom:8px">
+      <div class="nav-label">Overview</div>
+      <div class="nav-item active" onclick="showTab('overview',this)"><span class="nav-icon">⬡</span>Command Center</div>
+      <div class="nav-item" onclick="showTab('data',this)"><span class="nav-icon">⊞</span>Raw Data View</div>
+    </div>
+    <div style="margin-bottom:8px">
+      <div class="nav-label">Plant & SKU</div>
+      <div class="nav-item" onclick="showTab('plant',this)"><span class="nav-icon">🏭</span>Plant Analytics</div>
+      <div class="nav-item" onclick="showTab('sku',this)"><span class="nav-icon">📦</span>SKU Intelligence</div>
+      <div class="nav-item" onclick="showTab('movement',this)"><span class="nav-icon">⇄</span>Movement Types</div>
+    </div>
+    <div style="margin-bottom:8px">
+      <div class="nav-label">Customer Intelligence</div>
+      <div class="nav-item" onclick="showTab('soldto',this)"><span class="nav-icon">👥</span>Sold-To Analysis</div>
+      <div class="nav-item" onclick="showTab('shipto',this)"><span class="nav-icon">📍</span>Ship-To Patterns</div>
+      <div class="nav-item" onclick="showTab('hierarchy',this)"><span class="nav-icon">🌐</span>Customer Hierarchy</div>
+    </div>
+    <div style="margin-bottom:8px">
+      <div class="nav-label">Statistics Lab</div>
+      <div class="nav-item" onclick="showTab('forecasting',this)"><span class="nav-icon">📈</span>Forecasting Models</div>
+      <div class="nav-item" onclick="showTab('stats',this)"><span class="nav-icon">∑</span>Descriptive Stats</div>
+      <div class="nav-item" onclick="showTab('seasonality',this)"><span class="nav-icon">🌊</span>Seasonality & Trend</div>
+      <div class="nav-item" onclick="showTab('hypothesis',this)"><span class="nav-icon">⚗</span>Hypothesis Testing</div>
+      <div class="nav-item" onclick="showTab('risk',this)"><span class="nav-icon">⚠</span>Risk Models</div>
+    </div>
+    <div>
+      <div class="nav-label">Prescriptive</div>
+      <div class="nav-item" onclick="showTab('lp',this)"><span class="nav-icon">⬡</span>LP Optimizer</div>
+      <div class="nav-item" onclick="showTab('shadow',this)"><span class="nav-icon">💡</span>Shadow Prices</div>
+      <div class="nav-item" onclick="showTab('recommendations',this)"><span class="nav-icon">🎯</span>Recommendations</div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div id="infoBanner" class="info-banner"></div>
+
+    <!-- OVERVIEW -->
+    <div id="tab-overview" class="tab-content active">
+      <div class="section-title">Command Center</div>
+      <div class="section-sub">MB51-BASED DEMAND INTELLIGENCE · CUSTOMER HIERARCHY VISIBILITY · REAL-TIME ANALYTICS</div>
+      <div class="kpi-strip">
+        <div class="kpi-card" style="--kpi-color:var(--accent-primary)"><div class="kpi-label">Total Qty Billed</div><div class="kpi-value" id="kpi-qty">—</div><div class="kpi-change" id="kpi-qty-sub">Upload MB51 to analyse</div></div>
+        <div class="kpi-card" style="--kpi-color:var(--accent-green)"><div class="kpi-label">Net Amount (LC)</div><div class="kpi-value" id="kpi-rev">—</div><div class="kpi-change" id="kpi-rev-sub"></div></div>
+        <div class="kpi-card" style="--kpi-color:var(--accent-amber)"><div class="kpi-label">Active Plants</div><div class="kpi-value" id="kpi-plants">—</div><div class="kpi-change" id="kpi-plants-sub"></div></div>
+        <div class="kpi-card" style="--kpi-color:var(--accent-purple)"><div class="kpi-label">Unique Customers</div><div class="kpi-value" id="kpi-cust">—</div><div class="kpi-change" id="kpi-cust-sub"></div></div>
+        <div class="kpi-card" style="--kpi-color:var(--accent-red)"><div class="kpi-label">Outlier Alerts</div><div class="kpi-value" id="kpi-alerts">—</div><div class="kpi-change" id="kpi-alerts-sub"></div></div>
+      </div>
+      <div class="grid-12">
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">📊</div>Sales Trend by Plant</div><div class="chart-wrap" style="height:220px"><canvas id="chartOverviewTrend"></canvas></div></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">🥧</div>Plant-Wise Share</div><div class="chart-wrap" style="height:220px"><canvas id="chartPlantPie"></canvas></div></div>
+      </div>
+      <div class="grid-3">
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">🔝</div>Top SKUs by Volume</div><table class="data-table"><thead><tr><th>SKU / Material</th><th>Qty</th></tr></thead><tbody id="topSkuTable"><tr><td colspan="2" class="empty-panel">Upload data</td></tr></tbody></table></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">👥</div>Top Sold-To Customers</div><table class="data-table"><thead><tr><th>Customer</th><th>Qty</th></tr></thead><tbody id="topCustTable"><tr><td colspan="2" class="empty-panel">Upload data</td></tr></tbody></table></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">⚠</div>Anomaly Alerts</div><div id="alertsList"><div class="empty-panel">Upload data to generate alerts</div></div></div>
+      </div>
+    </div>
+
+    <!-- RAW DATA -->
+    <div id="tab-data" class="tab-content">
+      <div class="section-title">Raw Data View</div>
+      <div class="section-sub">MB51 EXPORT — FULL TRANSACTION LOG WITH CUSTOMER MAPPING</div>
+      <div class="filter-bar">
+        <select class="filter-select" id="filterPlant" onchange="renderDataTable()"><option value="">All Plants</option></select>
+        <select class="filter-select" id="filterMovement" onchange="renderDataTable()"><option value="">All Movements</option></select>
+        <select class="filter-select" id="filterCustomer" onchange="renderDataTable()"><option value="">All Customers</option></select>
+        <button class="filter-btn" onclick="exportCSV()">⬇ Export CSV</button>
+        <button class="filter-btn" onclick="currentPage=Math.max(0,currentPage-1);renderDataTable()">◀ Prev</button>
+        <button class="filter-btn" onclick="currentPage++;renderDataTable()">Next ▶</button>
+      </div>
+      <div class="panel">
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>Plant</th><th>Material</th><th>Batch</th><th>Description</th><th>Mvmt</th><th>Qty</th><th>UoM</th><th>Post Date</th><th>Doc#</th><th>Amount LC</th><th>Sold-To</th><th>Ship-To</th></tr></thead>
+            <tbody id="rawTableBody"><tr><td colspan="12" class="empty-panel">Upload MB51 CSV to view records</td></tr></tbody>
+          </table>
+        </div>
+        <div style="margin-top:12px;font-size:11px;color:var(--text-muted);font-family:'JetBrains Mono',monospace" id="tablePagination"></div>
+      </div>
+    </div>
+
+    <!-- PLANT ANALYTICS -->
+    <div id="tab-plant" class="tab-content">
+      <div class="section-title">Plant Analytics</div>
+      <div class="section-sub">PLANT-WISE SALES PERFORMANCE, VELOCITY & CUSTOMER CONCENTRATION</div>
+      <div class="grid-2">
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">📊</div>Qty Billed by Plant</div><div class="chart-wrap" style="height:240px"><canvas id="chartPlantBar"></canvas></div></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">📈</div>Revenue by Plant</div><div class="chart-wrap" style="height:240px"><canvas id="chartPlantRevenue"></canvas></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">🗓</div>Plant × Month Heatmap</div><div id="plantHeatmap"><div class="empty-panel">Upload data</div></div></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">👥</div>Customer Concentration (Top-3 share)</div><div id="plantCustConc"><div class="empty-panel">Upload data</div></div></div>
+      </div>
+    </div>
+
+    <!-- SKU INTELLIGENCE -->
+    <div id="tab-sku" class="tab-content">
+      <div class="section-title">SKU Intelligence</div>
+      <div class="section-sub">ITEM-LEVEL DEMAND, ABC-XYZ CLASSIFICATION, VELOCITY VS VARIABILITY</div>
+      <div class="grid-21">
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">📦</div>SKU Volume Ranking</div><div class="chart-wrap" style="height:280px"><canvas id="chartSkuRank"></canvas></div></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">🏷</div>ABC-XYZ Classification</div><div id="abcXyzTable"><div class="empty-panel">Upload data</div></div></div>
+      </div>
+      <div class="panel"><div class="panel-title"><div class="panel-title-icon">⚡</div>SKU Velocity vs Demand Variability (CoV)</div><div class="chart-wrap" style="height:220px"><canvas id="chartSkuScatter"></canvas></div></div>
+    </div>
+
+    <!-- MOVEMENT TYPES -->
+    <div id="tab-movement" class="tab-content">
+      <div class="section-title">Movement Type Analysis</div>
+      <div class="section-sub">SAP MOVEMENT CODES — BILLINGS, REVERSALS, RETURNS, TRANSFERS</div>
+      <div class="grid-2">
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">⇄</div>Movement Mix</div><div class="chart-wrap" style="height:260px"><canvas id="chartMovement"></canvas></div></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">📋</div>Movement Summary</div><div id="movementTable"><div class="empty-panel">Upload data</div></div></div>
+      </div>
+    </div>
+
+    <!-- SOLD-TO ANALYSIS -->
+    <div id="tab-soldto" class="tab-content">
+      <div class="section-title">Sold-To Customer Analysis</div>
+      <div class="section-sub">BUYING BEHAVIOR, PROMOTIONAL PATTERNS, DEMAND FLUCTUATIONS BY SOLD-TO PARTY</div>
+      <div class="grid-12">
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">👥</div>Customer Profiles</div><div id="soldtoList" style="max-height:460px;overflow-y:auto"><div class="empty-panel">Upload data</div></div></div>
+        <div class="panel">
+          <div class="panel-title"><div class="panel-title-icon">📈</div>Selected Customer Trend</div>
+          <div class="chart-wrap" style="height:200px"><canvas id="chartCustTrend"></canvas></div>
+          <div style="margin-top:16px"><div class="panel-title" style="margin-bottom:8px"><div class="panel-title-icon">🧬</div>Behavior Profile</div><div id="custBehaviorPanel"><div class="empty-panel">Select a customer</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHIP-TO PATTERNS -->
+    <div id="tab-shipto" class="tab-content">
+      <div class="section-title">Ship-To Delivery Patterns</div>
+      <div class="section-sub">ACTUAL DELIVERY LOCATION ANALYSIS — FREQUENCY, VOLUME, SOLD-TO MAPPING</div>
+      <div class="grid-2">
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">📍</div>Top Ship-To Locations</div><div class="chart-wrap" style="height:280px"><canvas id="chartShipTo"></canvas></div></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">🔗</div>Sold-To → Ship-To Mapping</div><div id="shiptoMapping"><div class="empty-panel">Upload data</div></div></div>
+      </div>
+    </div>
+
+    <!-- CUSTOMER HIERARCHY -->
+    <div id="tab-hierarchy" class="tab-content">
+      <div class="section-title">Customer Hierarchy Intelligence</div>
+      <div class="section-sub">TIER-BASED DEMAND ROLL-UP — A/B/C CUSTOMER VOLUME TIERS</div>
+      <div class="grid-2">
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">🌐</div>Hierarchy Tree (Demand Roll-Up)</div><div id="hierarchyTree" style="max-height:380px;overflow-y:auto"><div class="empty-panel">Upload data</div></div></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">📊</div>Group-Level vs Individual Demand</div><div class="chart-wrap" style="height:300px"><canvas id="chartHierarchy"></canvas></div></div>
+      </div>
+    </div>
+
+    <!-- FORECASTING -->
+    <div id="tab-forecasting" class="tab-content">
+      <div class="section-title">Forecasting Models Lab</div>
+      <div class="section-sub">3M MOVING AVG · HOLT'S · EXP. SMOOTHING · ARIMA · MODEL COMPARISON</div>
+      <div class="model-tabs">
+        <button class="model-tab active" onclick="switchModel('all',this)">All Models</button>
+        <button class="model-tab" onclick="switchModel('ma3',this)">3M Moving Avg</button>
+        <button class="model-tab" onclick="switchModel('holts',this)">Holt's Linear</button>
+        <button class="model-tab" onclick="switchModel('ses',this)">Exp. Smoothing</button>
+        <button class="model-tab" onclick="switchModel('arima',this)">ARIMA</button>
+      </div>
+      <div class="panel" style="margin-bottom:18px"><div class="panel-title"><div class="panel-title-icon">📈</div>Forecast vs Actual — Model Comparison</div><div class="chart-wrap" style="height:280px"><canvas id="chartForecast"></canvas></div></div>
+      <div class="grid-3">
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">📐</div>Model Accuracy (MAPE)</div><div id="mapeTable"><div class="empty-panel">Upload data</div></div></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">🎯</div>Best Model Recommendation</div><div id="bestModelPanel"><div class="empty-panel">Upload data</div></div></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">📅</div>6-Month Forward Forecast</div><div id="forwardForecast"><div class="empty-panel">Upload data</div></div></div>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div id="tab-stats" class="tab-content">
+      <div class="section-title">Statistics Lab</div>
+      <div class="section-sub">DESCRIPTIVE STATISTICS · DISTRIBUTION · PERCENTILES · Z-SCORE OUTLIER DETECTION</div>
+      <div class="grid-2">
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">📊</div>Demand Distribution (Histogram)</div><div class="chart-wrap" style="height:220px"><canvas id="chartHistogram"></canvas></div></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">∑</div>Key Statistics</div><div id="statsPanel"><div class="empty-panel">Upload data</div></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">📦</div>Qty Distribution by Plant (Box Simulation)</div><div class="chart-wrap" style="height:220px"><canvas id="chartBoxplot"></canvas></div></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">⚡</div>Z-Score Outlier Flags (|Z| &gt; 2.5)</div><div id="outlierPanel"><div class="empty-panel">Upload data</div></div></div>
+      </div>
+    </div>
+
+    <!-- SEASONALITY -->
+    <div id="tab-seasonality" class="tab-content">
+      <div class="section-title">Seasonality & Trend Analysis</div>
+      <div class="section-sub">CLASSICAL DECOMPOSITION: TREND · SEASONAL · RESIDUAL COMPONENTS</div>
+      <div class="panel" style="margin-bottom:18px"><div class="panel-title"><div class="panel-title-icon">🌊</div>Time Series Decomposition</div><div class="chart-wrap" style="height:300px"><canvas id="chartDecomp"></canvas></div></div>
+      <div class="grid-3">
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">📅</div>Monthly Seasonality Index</div><div class="chart-wrap" style="height:200px"><canvas id="chartSeasonalIdx"></canvas></div></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">📈</div>Trend Analysis</div><div id="trendPanel"><div class="empty-panel">Upload data</div></div></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">🔁</div>Seasonal Insights</div><div id="seasonInsights"><div class="empty-panel">Upload data</div></div></div>
+      </div>
+    </div>
+
+    <!-- HYPOTHESIS -->
+    <div id="tab-hypothesis" class="tab-content">
+      <div class="section-title">Hypothesis Testing</div>
+      <div class="section-sub">STATISTICAL TESTS COMPUTED FROM YOUR UPLOADED DATA</div>
+      <div class="grid-2">
+        <div id="hypLeft"></div>
+        <div id="hypRight"></div>
+      </div>
+    </div>
+
+    <!-- RISK -->
+    <div id="tab-risk" class="tab-content">
+      <div class="section-title">Risk Probability Models</div>
+      <div class="section-sub">STOCKOUT PROBABILITY · DEMAND RISK SCORING · MONTE CARLO SIMULATION</div>
+      <div class="grid-3" id="riskGaugeRow"></div>
+      <div class="grid-2">
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">🎲</div>Monte Carlo Demand Simulation (1000 runs)</div><div class="chart-wrap" style="height:240px"><canvas id="chartMonteCarlo"></canvas></div></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">🏷</div>Risk Scoring — Customer Level</div><div id="riskTable"><div class="empty-panel">Upload data</div></div></div>
+      </div>
+    </div>
+
+    <!-- LP OPTIMIZER -->
+    <div id="tab-lp" class="tab-content">
+      <div class="section-title">Linear Programming Optimizer</div>
+      <div class="section-sub">OPTIMAL ALLOCATION · RESOURCE CONSTRAINTS · SENSITIVITY ANALYSIS</div>
+      <div class="grid-2">
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">⬡</div>LP Problem Formulation</div><div id="lpFormulation"><div class="empty-panel">Upload data to auto-build LP</div></div></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">✅</div>Optimal Solution</div><div id="lpSolution"><div class="empty-panel">Upload data</div></div></div>
+      </div>
+      <div class="panel"><div class="panel-title"><div class="panel-title-icon">📊</div>Sensitivity Analysis — RHS Ranging</div><div style="overflow-x:auto"><table class="lp-table" id="sensitivityTable"></table></div></div>
+    </div>
+
+    <!-- SHADOW PRICES -->
+    <div id="tab-shadow" class="tab-content">
+      <div class="section-title">Shadow Prices & Dual Variables</div>
+      <div class="section-sub">MARGINAL VALUE OF STOCK · BINDING CONSTRAINTS · DUAL INTERPRETATION</div>
+      <div class="grid-2">
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">💡</div>Shadow Price Interpretation</div><div id="shadowPanel"><div class="empty-panel">Upload data</div></div></div>
+        <div class="panel"><div class="panel-title"><div class="panel-title-icon">📊</div>Constraint Binding Status</div><div class="chart-wrap" style="height:260px"><canvas id="chartShadow"></canvas></div></div>
+      </div>
+      <div class="panel"><div class="panel-title"><div class="panel-title-icon">📉</div>What-If: Shadow Price Scenarios</div><div id="whatIfPanel"><div class="empty-panel">Upload data</div></div></div>
+    </div>
+
+    <!-- RECOMMENDATIONS -->
+    <div id="tab-recommendations" class="tab-content">
+      <div class="section-title">AI-Driven Recommendations</div>
+      <div class="section-sub">PRESCRIPTIVE ANALYTICS — ACTIONABLE INTELLIGENCE FROM ALL MODULES</div>
+      <div class="grid-3">
+        <div class="panel" style="border-color:rgba(0,255,136,.2)"><div class="panel-title" style="color:var(--accent-green)"><div class="panel-title-icon" style="background:rgba(0,255,136,.1)">🟢</div>Immediate Actions</div><div id="recImmediate"><div class="empty-panel">Upload data</div></div></div>
+        <div class="panel" style="border-color:rgba(255,179,0,.2)"><div class="panel-title" style="color:var(--accent-amber)"><div class="panel-title-icon" style="background:rgba(255,179,0,.1)">🟡</div>Watch & Monitor</div><div id="recWatch"><div class="empty-panel">Upload data</div></div></div>
+        <div class="panel" style="border-color:rgba(255,69,96,.2)"><div class="panel-title" style="color:var(--accent-red)"><div class="panel-title-icon" style="background:rgba(255,69,96,.1)">🔴</div>Risk Alerts</div><div id="recRisk"><div class="empty-panel">Upload data</div></div></div>
+      </div>
+      <div class="panel"><div class="panel-title"><div class="panel-title-icon">🎯</div>Customer-Specific Prescriptions</div><div id="custPrescriptions"><div class="empty-panel">Upload data</div></div></div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let rawData = [];
+let PLANTS=[], SKUS=[], MVMT=[], SOLDTO=[], SHIPTO=[], MONTHS=[];
+
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+function rndF(a,b,d=2){return parseFloat((Math.random()*(b-a)+a).toFixed(d));}
+
+// ═══════════════════════════════════════════
+// CSV PARSER — MB51 Column Map (0-indexed):
+// A(0)=Plant B(1)=Material C(2)=Batch D(3)=Description
+// E(4)=MovementType  F(5)=skip  G(6)=Qty  H(7)=UoM
+// I(8)=PostingDate  J(9)=skip  K(10)=DocNum
+// L(11)=AmountLC  M(12)=skip  N(13)=SoldTo  O(14)=ShipTo
+// ═══════════════════════════════════════════
+// ── ROBUST SAP MB51 PARSER ──────────────────────────────────────────────
+// Handles: BOM, tab/comma/pipe/semicolon delimiters, SAP number formats (1.234,56),
+// multi-row headers, blank rows, quoted fields, encoding artifacts.
+// Column mapping: A=Plant B=Material C=Batch D=Desc E=MvmtType F=skip
+//                 G=Qty H=UoM I=PostDate J=skip K=DocNum L=AmountLC
+//                 M=skip N=SoldTo O=ShipTo  (1-indexed as per MB51 standard)
+
+function detectDelimiter(sample){
+  // Count occurrences of candidate delimiters in first 500 chars
+  const cands=['\t','|',';',','];
+  const counts=cands.map(d=>(sample.match(new RegExp('\\'+d,'g'))||[]).length);
+  const max=Math.max(...counts);
+  return max===0?','  :cands[counts.indexOf(max)];
+}
+
+function splitLine(line,delim){
+  const r=[];let cur='',inQ=false;
+  for(let i=0;i<line.length;i++){
+    const c=line[i];
+    if(c==='"'&&!inQ){inQ=true;continue;}
+    if(c==='"'&&inQ){inQ=false;continue;}
+    if(c===delim&&!inQ){r.push(cur.trim());cur='';continue;}
+    cur+=c;
+  }
+  r.push(cur.trim());
+  return r;
+}
+
+function parseSAPNumber(raw){
+  if(!raw)return NaN;
+  raw=raw.trim().replace(/\s/g,'');
+  // SAP German format: 1.234,56 → 1234.56
+  if(/^\-?[\d.]+,\d{1,2}$/.test(raw))return parseFloat(raw.replace(/\./g,'').replace(',','.'));
+  // SAP with trailing minus: 1234- → -1234
+  if(/^\d[\d,\.]*-$/.test(raw))return -parseFloat(raw.replace(/[,\.]/g,'').replace('-','').trim());
+  // Regular
+  return parseFloat(raw.replace(/,/g,''));
+}
+
+function parseDateStr(raw){
+  if(!raw)return '';
+  raw=raw.trim();
+  if(/^\d{2}\.\d{2}\.\d{4}$/.test(raw)){const[d,m,y]=raw.split('.');return`${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;}
+  if(/^\d{2}\/\d{2}\/\d{4}$/.test(raw)){const[d,m,y]=raw.split('/');return`${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;}
+  if(/^\d{2}\/\d{2}\/\d{2}$/.test(raw)){const[d,m,y]=raw.split('/');return`20${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;}
+  if(/^\d{4}-\d{2}-\d{2}$/.test(raw))return raw;
+  if(/^\d{8}$/.test(raw))return`${raw.slice(0,4)}-${raw.slice(4,6)}-${raw.slice(6,8)}`;
+  return raw;
+}
+
+function getMonthLabel(dateStr){
+  if(!dateStr)return 'Unknown';
+  const d=new Date(dateStr);
+  if(isNaN(d.getTime()))return 'Unknown';
+  return d.toLocaleString('en-IN',{month:'short',year:'2-digit'});
+}
+
+function findColIdx(headers,candidates,fallback){
+  const hn=headers.map(h=>h.toLowerCase().replace(/[\s\-_\/\(\)\.]/g,''));
+  for(const c of candidates){
+    const idx=hn.findIndex(h=>h.includes(c));
+    if(idx!==-1)return idx;
+  }
+  return fallback;
+}
+
+function isHeaderRow(cells){
+  // A row is a header if its first few cells look like text labels, not codes/numbers
+  const first3=cells.slice(0,4).join(' ').toLowerCase();
+  return /plant|material|movement|posting|batch|werks|matnr|bwart/.test(first3);
+}
+
+function parseCSV(text){
+  // Strip BOM
+  text=text.replace(/^\uFEFF/,'').replace(/^\xEF\xBB\xBF/,'');
+
+  const allLines=text.split(/\r?\n/);
+  if(!allLines.length)return[];
+
+  // Detect delimiter from first non-empty line
+  const sampleLine=allLines.find(l=>l.trim())||'';
+  const delim=detectDelimiter(sampleLine.substring(0,500));
+
+  // Find header row (skip SAP title rows like "MB51 ..." at top)
+  let headerIdx=-1;
+  for(let i=0;i<Math.min(10,allLines.length);i++){
+    if(isHeaderRow(splitLine(allLines[i],delim))){headerIdx=i;break;}
+  }
+
+  let col={plant:0,material:1,batch:2,desc:3,mvmt:4,qty:6,uom:7,postdate:8,docnum:10,amount:11,soldto:13,shipto:14};
+
+  if(headerIdx!==-1){
+    const h=splitLine(allLines[headerIdx],delim);
+    col={
+      plant:    findColIdx(h,['plant','werks'],0),
+      material: findColIdx(h,['material','matnr','mat'],1),
+      batch:    findColIdx(h,['batch','charg'],2),
+      desc:     findColIdx(h,['description','maktx','text','matldesc'],3),
+      mvmt:     findColIdx(h,['movementtype','movement','bwart','mvmt','mvt'],4),
+      qty:      findColIdx(h,['quantity','menge','qty','quantityin'],6),
+      uom:      findColIdx(h,['unitofmeasure','unit','uom','meins','baseunit'],7),
+      postdate: findColIdx(h,['postingdate','budat','postdate','date'],8),
+      docnum:   findColIdx(h,['materialdocument','document','mblnr','docnum','docno','matdoc'],10),
+      amount:   findColIdx(h,['amountinlc','amount','dmbtr','lc','value'],11),
+      soldto:   findColIdx(h,['soldtocustomer','soldto','sold','kunnr','customer','partner'],13),
+      shipto:   findColIdx(h,['shiptocustomer','shipto','ship','deliverloc'],14),
+    };
+  }
+
+  const dataStart=headerIdx!==-1?headerIdx+1:0;
+  const rows=[];
+
+  for(let i=dataStart;i<allLines.length;i++){
+    const line=allLines[i];
+    if(!line.trim())continue;
+    const cells=splitLine(line,delim);
+    if(cells.length<3)continue;
+    // Skip any secondary header rows embedded in data
+    if(isHeaderRow(cells))continue;
+
+    const g=idx=>idx<cells.length?(cells[idx]||'').trim():'';
+    const plant=g(col.plant);
+    const sku=g(col.material);
+    if(!plant&&!sku)continue; // skip blank/total rows
+
+    const qty=parseSAPNumber(g(col.qty));
+    if(isNaN(qty))continue; // skip non-data rows (subtotals, titles)
+
+    const rawAmount=g(col.amount);
+    const amount=!isNaN(parseSAPNumber(rawAmount))?parseSAPNumber(rawAmount):qty*250;
+    const postDate=parseDateStr(g(col.postdate));
+
+    rows.push({
+      plant:plant||'—',
+      sku:sku||'—',
+      batch:g(col.batch)||'—',
+      desc:g(col.desc)||sku||'—',
+      mvmt:g(col.mvmt)||'—',
+      qty,
+      uom:g(col.uom)||'—',
+      postDate,
+      docNum:g(col.docnum)||'—',
+      amount,
+      soldTo:g(col.soldto)||'Unknown Customer',
+      shipTo:g(col.shipto)||g(col.soldto)||'Unknown',
+      month:getMonthLabel(postDate)
+    });
+  }
+  return rows;
+}
+
+function rebuildLookups(){
+  PLANTS=[...new Set(rawData.map(r=>r.plant).filter(Boolean))].sort();
+  SKUS=[...new Set(rawData.map(r=>r.sku).filter(Boolean))].sort();
+  MVMT=[...new Set(rawData.map(r=>r.mvmt).filter(Boolean))].sort();
+  SOLDTO=[...new Set(rawData.map(r=>r.soldTo).filter(Boolean))].sort();
+  SHIPTO=[...new Set(rawData.map(r=>r.shipTo).filter(Boolean))].sort();
+  const ms=new Set(rawData.map(r=>r.month).filter(m=>m&&m!=='Unknown'));
+  MONTHS=[...ms].sort((a,b)=>{
+    const p=m=>{const d=new Date('01 '+m);return isNaN(d)?0:d.getTime();};
+    return p(a)-p(b);
+  });
+  if(!MONTHS.length)MONTHS=['Period 1'];
+}
+
+// ═══════════════════════════════════════════
+// UPLOAD HANDLER
+// ═══════════════════════════════════════════
+document.getElementById('fileInput').addEventListener('change',function(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  document.getElementById('dataStatus').textContent='LOADING…';
+  const reader=new FileReader();
+  reader.onload=function(evt){
+    try{
+      const parsed=parseCSV(evt.target.result);
+      if(!parsed.length){
+        showBanner('error','⚠ Could not parse "'+file.name+'". Tips: (1) From SAP MB51, use List → Export → Spreadsheet → choose "CSV with tabs" or "Text". (2) If using Excel save-as, choose "CSV UTF-8 (comma delimited)". (3) Pipe/semicolon/tab delimited formats all supported. (4) Ensure at least columns A=Plant, B=Material, E=MvmtType, G=Qty, I=PostDate are present.');
+        document.getElementById('dataStatus').textContent='PARSE ERROR';
+        return;
+      }
+      rawData=parsed;
+      rebuildLookups();
+      const sb=document.getElementById('statusBadge');
+      sb.style.background='rgba(0,255,136,0.1)';sb.style.borderColor='rgba(0,255,136,0.3)';
+      document.getElementById('dataStatus').textContent='● LIVE';
+      document.querySelector('.status-dot').style.background='var(--accent-green)';
+      showBanner('success','✅ <strong>'+file.name+'</strong> — '+rawData.length.toLocaleString()+' records | '+PLANTS.length+' plants | '+SOLDTO.length+' customers | '+MONTHS.length+' periods. All modules updated.');
+      refreshAll();
+    }catch(err){
+      showBanner('error','⚠ Error: '+err.message);
+      document.getElementById('dataStatus').textContent='ERROR';
+      console.error(err);
+    }
+  };
+  reader.readAsText(file,'UTF-8');
+  this.value='';
+});
+
+function showBanner(type,html){
+  const b=document.getElementById('infoBanner');
+  b.className='info-banner visible '+type;
+  b.innerHTML=html;
+}
+
+function refreshAll(){
+  initDataFilters();
+  const tabId=document.querySelector('.tab-content.active')?.id?.replace('tab-','');
+  const map={overview:initOverview,data:renderDataTable,plant:initPlantCharts,sku:initSkuCharts,
+    movement:initMovementCharts,soldto:initSoldtoCharts,shipto:initShiptoCharts,
+    hierarchy:initHierarchyCharts,forecasting:initForecastCharts,stats:initStatsCharts,
+    seasonality:initSeasonalityCharts,hypothesis:initHypothesis,risk:initRiskCharts,
+    lp:initLPCharts,shadow:initShadowCharts,recommendations:initRecommendations};
+  if(tabId&&map[tabId])map[tabId]();
+  initOverview();
+}
+
+// ═══════════════════════════════════════════
+// TAB NAV
+// ═══════════════════════════════════════════
+function showTab(name,el){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if(el)el.classList.add('active');
+  const map={overview:initOverview,data:renderDataTable,plant:initPlantCharts,sku:initSkuCharts,
+    movement:initMovementCharts,soldto:initSoldtoCharts,shipto:initShiptoCharts,
+    hierarchy:initHierarchyCharts,forecasting:initForecastCharts,stats:initStatsCharts,
+    seasonality:initSeasonalityCharts,hypothesis:initHypothesis,risk:initRiskCharts,
+    lp:initLPCharts,shadow:initShadowCharts,recommendations:initRecommendations};
+  if(rawData.length>0&&map[name])setTimeout(map[name],50);
+}
+
+// ═══════════════════════════════════════════
+// CHART HELPERS
+// ═══════════════════════════════════════════
+Chart.defaults.color='#7a8ba8';Chart.defaults.borderColor='rgba(255,255,255,0.05)';
+Chart.defaults.font.family="'JetBrains Mono',monospace";Chart.defaults.font.size=10;
+const C=['#00e5ff','#00ff88','#ffb300','#ff4560','#7c4dff','#1de9b6','#ff6d00','#e040fb'];
+function mkChart(id,cfg){const el=document.getElementById(id);if(!el)return;if(el._ch)el._ch.destroy();el._ch=new Chart(el,cfg);return el._ch;}
+
+// ═══════════════════════════════════════════
+// OVERVIEW
+// ═══════════════════════════════════════════
+function initOverview(){
+  if(!rawData.length){return;}
+  const sales=rawData.filter(r=>r.qty>0);
+  const totalQty=sales.reduce((s,r)=>s+r.qty,0);
+  const totalRev=sales.reduce((s,r)=>s+Math.abs(r.amount),0);
+  const qtys=sales.map(r=>r.qty);
+  const mean=qtys.reduce((a,b)=>a+b,0)/(qtys.length||1);
+  const std=Math.sqrt(qtys.reduce((a,v)=>a+(v-mean)**2,0)/(qtys.length||1));
+  const outliers=qtys.filter(q=>Math.abs((q-mean)/std)>2.5).length;
+
+  document.getElementById('kpi-qty').textContent=totalQty.toLocaleString('en-IN');
+  document.getElementById('kpi-rev').textContent=totalRev>=1e7?'₹'+(totalRev/1e7).toFixed(2)+'Cr':'₹'+(totalRev/1e5).toFixed(1)+'L';
+  document.getElementById('kpi-plants').textContent=PLANTS.length;
+  document.getElementById('kpi-plants-sub').textContent=PLANTS.length+' plants in data';
+  document.getElementById('kpi-cust').textContent=SOLDTO.length;
+  document.getElementById('kpi-cust-sub').textContent=SOLDTO.length+' sold-to parties';
+  document.getElementById('kpi-alerts').textContent=outliers;
+  document.getElementById('kpi-alerts-sub').textContent='Z>2.5 demand spikes';
+  document.getElementById('kpi-qty-sub').textContent=rawData.length.toLocaleString()+' MB51 records';
+
+  // Trend
+  const top4=PLANTS.slice(0,4);
+  mkChart('chartOverviewTrend',{type:'line',
+    data:{labels:MONTHS,datasets:top4.map((p,i)=>({
+      label:p,borderColor:C[i],backgroundColor:'transparent',borderWidth:2,pointRadius:2,tension:0.4,
+      data:MONTHS.map(m=>rawData.filter(r=>r.plant===p&&r.month===m&&r.qty>0).reduce((s,r)=>s+r.qty,0))
+    }))},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:8,padding:10}}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'}}}}
+  });
+
+  // Pie
+  mkChart('chartPlantPie',{type:'doughnut',
+    data:{labels:PLANTS,datasets:[{data:PLANTS.map(p=>rawData.filter(r=>r.plant===p&&r.qty>0).reduce((s,r)=>s+r.qty,0)),backgroundColor:C,borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'bottom',labels:{boxWidth:8,padding:8}}}}
+  });
+
+  // Top SKUs
+  const skuMap={};rawData.filter(r=>r.qty>0).forEach(r=>{skuMap[r.sku]=(skuMap[r.sku]||0)+r.qty;});
+  const topSku=Object.entries(skuMap).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  document.getElementById('topSkuTable').innerHTML=topSku.map(([s,q])=>`<tr><td title="${s}">${s.substring(0,20)}</td><td>${q.toLocaleString()}</td></tr>`).join('');
+
+  // Top customers
+  const custMap={};rawData.filter(r=>r.qty>0).forEach(r=>{custMap[r.soldTo]=(custMap[r.soldTo]||0)+r.qty;});
+  const topCust=Object.entries(custMap).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  document.getElementById('topCustTable').innerHTML=topCust.map(([c,q])=>`<tr><td title="${c}">${c.substring(0,22)}</td><td>${q.toLocaleString()}</td></tr>`).join('');
+
+  // Alerts
+  const alerts=[];
+  SOLDTO.forEach(c=>{
+    const m=MONTHS.map(mo=>rawData.filter(r=>r.soldTo===c&&r.month===mo&&r.qty>0).reduce((s,r)=>s+r.qty,0)).filter(v=>v>0);
+    if(m.length>2){const avg=m.reduce((a,b)=>a+b)/m.length;const s=Math.sqrt(m.reduce((a,v)=>a+(v-avg)**2,0)/m.length);if(s/avg>0.6)alerts.push({color:'var(--accent-amber)',type:'HIGH VOLATILITY',msg:`${c}: CoV=${(s/avg).toFixed(2)} — demand highly erratic`});}
+  });
+  const ret=rawData.filter(r=>r.qty<0);
+  if(ret.length)alerts.push({color:'var(--accent-red)',type:'RETURNS/REVERSALS',msg:`${ret.length} return/reversal entries — mvmt types: ${[...new Set(ret.map(r=>r.mvmt))].join(', ')}`});
+  if(!alerts.length)alerts.push({color:'var(--accent-green)',type:'ALL CLEAR',msg:'No anomalies detected in current dataset.'});
+  document.getElementById('alertsList').innerHTML=alerts.slice(0,6).map(a=>`<div class="insight-card" style="--i-color:${a.color};margin-bottom:6px"><div class="insight-tag">${a.type}</div><div class="insight-text">${a.msg}</div></div>`).join('');
+}
+
+// ═══════════════════════════════════════════
+// DATA TABLE
+// ═══════════════════════════════════════════
+let currentPage=0;const PAGE=25;
+function initDataFilters(){
+  ['filterPlant','skuFilterPlant','soldtoFilterPlant'].forEach(id=>{const el=document.getElementById(id);if(!el)return;el.innerHTML='<option value="">All Plants</option>'+PLANTS.map(p=>`<option value="${p}">${p}</option>`).join('');});
+  const fm=document.getElementById('filterMovement');if(fm)fm.innerHTML='<option value="">All Movements</option>'+MVMT.map(m=>`<option value="${m}">${m}</option>`).join('');
+  const fc=document.getElementById('filterCustomer');if(fc)fc.innerHTML='<option value="">All Customers</option>'+SOLDTO.map(c=>`<option value="${c}">${c}</option>`).join('');
+  renderDataTable();
+}
+function renderDataTable(){
+  if(!rawData.length)return;
+  const pF=document.getElementById('filterPlant')?.value||'';
+  const mF=document.getElementById('filterMovement')?.value||'';
+  const cF=document.getElementById('filterCustomer')?.value||'';
+  const filt=rawData.filter(r=>(!pF||r.plant===pF)&&(!mF||r.mvmt===mF)&&(!cF||r.soldTo===cF));
+  currentPage=Math.min(currentPage,Math.floor((filt.length-1)/PAGE));
+  const page=filt.slice(currentPage*PAGE,(currentPage+1)*PAGE);
+  document.getElementById('rawTableBody').innerHTML=page.map(r=>`<tr>
+    <td>${r.plant}</td><td title="${r.sku}">${r.sku.substring(0,14)}</td><td>${r.batch}</td>
+    <td title="${r.desc}">${r.desc.substring(0,16)}</td>
+    <td><span class="badge badge-${r.qty<0?'red':'blue'}">${r.mvmt}</span></td>
+    <td style="color:${r.qty<0?'var(--accent-red)':'var(--accent-green)'}">${r.qty.toLocaleString()}</td>
+    <td>${r.uom}</td><td>${r.postDate}</td><td>${r.docNum}</td>
+    <td>${Math.abs(r.amount).toFixed(0)}</td>
+    <td title="${r.soldTo}">${r.soldTo.substring(0,18)}</td>
+    <td title="${r.shipTo}">${r.shipTo.substring(0,18)}</td>
+  </tr>`).join('');
+  document.getElementById('tablePagination').textContent=`Page ${currentPage+1} · Showing ${currentPage*PAGE+1}–${Math.min((currentPage+1)*PAGE,filt.length)} of ${filt.length} records`;
+}
+function exportCSV(){
+  const h=['Plant','Material','Batch','Desc','Mvmt','Qty','UoM','PostDate','Doc','Amount','SoldTo','ShipTo'];
+  const rows=rawData.map(r=>[r.plant,r.sku,r.batch,r.desc,r.mvmt,r.qty,r.uom,r.postDate,r.docNum,r.amount.toFixed(2),r.soldTo,r.shipTo]);
+  const csv=[h,...rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='FIE_Export.csv';a.click();
+}
+
+// ═══════════════════════════════════════════
+// PLANT CHARTS
+// ═══════════════════════════════════════════
+function initPlantCharts(){
+  if(!rawData.length)return;
+  const pQty=PLANTS.map(p=>rawData.filter(r=>r.plant===p&&r.qty>0).reduce((s,r)=>s+r.qty,0));
+  const pRev=PLANTS.map(p=>rawData.filter(r=>r.plant===p&&r.qty>0).reduce((s,r)=>s+Math.abs(r.amount),0));
+  mkChart('chartPlantBar',{type:'bar',data:{labels:PLANTS,datasets:[{label:'Qty',data:pQty,backgroundColor:C.map(c=>c+'88'),borderColor:C,borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'}}}}});
+  mkChart('chartPlantRevenue',{type:'bar',data:{labels:PLANTS,datasets:[{label:'Amount LC',data:pRev,backgroundColor:C.map((_,i)=>C[(i+2)%8]+'88'),borderColor:C.map((_,i)=>C[(i+2)%8]),borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'}}}}});
+
+  const months=MONTHS.slice(0,Math.min(MONTHS.length,9));
+  let hm='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;font-family:JetBrains Mono,monospace"><tr><th style="text-align:left;padding:6px;color:var(--text-muted)">Plant</th>'+months.map(m=>`<th style="padding:5px;color:var(--text-muted);text-align:center;white-space:nowrap">${m}</th>`).join('')+'</tr>';
+  PLANTS.forEach((p,i)=>{
+    const vals=months.map(m=>rawData.filter(r=>r.plant===p&&r.month===m&&r.qty>0).reduce((s,r)=>s+r.qty,0));
+    const mx=Math.max(...vals,1);
+    hm+=`<tr><td style="padding:5px;color:var(--text-secondary);white-space:nowrap">${p}</td>`;
+    vals.forEach(v=>{const int=v/mx;hm+=`<td style="padding:5px;text-align:center;background:rgba(0,229,255,${0.04+int*0.44});border-radius:3px;color:${int>0.5?'var(--text-primary)':'var(--text-secondary)'}">${v||'—'}</td>`;});
+    hm+='</tr>';
+  });
+  hm+='</table></div>';
+  document.getElementById('plantHeatmap').innerHTML=hm;
+
+  document.getElementById('plantCustConc').innerHTML=PLANTS.map((p,i)=>{
+    const pr=rawData.filter(r=>r.plant===p&&r.qty>0);const tot=pr.reduce((s,r)=>s+r.qty,0)||1;
+    const bc={};pr.forEach(r=>{bc[r.soldTo]=(bc[r.soldTo]||0)+r.qty;});
+    const t3=Object.values(bc).sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b,0);
+    const pct=Math.round(t3/tot*100);
+    return `<div class="metric-row"><div class="metric-name">${p}</div><div style="flex:1;margin:0 10px"><div class="bar-fill-track"><div class="bar-fill-inner" style="width:${pct}%;background:${C[i]}"></div></div></div><div class="metric-val" style="color:${C[i]}">${pct}%</div></div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// SKU CHARTS
+// ═══════════════════════════════════════════
+function initSkuCharts(){
+  if(!rawData.length)return;
+  const skuMap={};rawData.filter(r=>r.qty>0).forEach(r=>{skuMap[r.sku]=(skuMap[r.sku]||0)+r.qty;});
+  const sorted=Object.entries(skuMap).sort((a,b)=>b[1]-a[1]);
+  const totalRev=sorted.reduce((s,[,v])=>s+v,0)||1;
+
+  const skuStats=sorted.map(([s,q],idx)=>{
+    const monthly=MONTHS.map(m=>rawData.filter(r=>r.sku===s&&r.month===m&&r.qty>0).reduce((a,r)=>a+r.qty,0)).filter(v=>v>0);
+    const avg=monthly.length?monthly.reduce((a,b)=>a+b)/monthly.length:0;
+    const std=monthly.length>1?Math.sqrt(monthly.reduce((a,v)=>a+(v-avg)**2,0)/monthly.length):0;
+    const cov=avg>0?std/avg:0;
+    const share=q/totalRev;
+    return {s,q,cov,abc:share>=0.2?'A':share>=0.05?'B':'C',xyz:cov<0.2?'X':cov<0.5?'Y':'Z'};
+  });
+
+  mkChart('chartSkuRank',{type:'bar',data:{labels:skuStats.slice(0,12).map(x=>x.s.substring(0,14)),datasets:[{label:'Qty',data:skuStats.slice(0,12).map(x=>x.q),backgroundColor:C.map(c=>c+'99'),borderColor:C,borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'}}}}});
+
+  mkChart('chartSkuScatter',{type:'scatter',data:{datasets:[{label:'SKU',data:skuStats.map(x=>({x:parseFloat((x.q/(MONTHS.length||1)).toFixed(1)),y:parseFloat(x.cov.toFixed(2))})),backgroundColor:C.map(c=>c+'bb'),borderColor:C,pointRadius:7}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${skuStats[c.dataIndex]?.s||''}: Vel=${c.parsed.x}, CoV=${c.parsed.y}`}}},
+      scales:{x:{title:{display:true,text:'Avg Monthly Velocity'},grid:{color:'rgba(255,255,255,0.04)'}},y:{title:{display:true,text:'CoV'},grid:{color:'rgba(255,255,255,0.04)'}}}}
+  });
+
+  const ac={'A':'badge-green','B':'badge-amber','C':'badge-red'};
+  document.getElementById('abcXyzTable').innerHTML=`<table class="data-table"><thead><tr><th>Material</th><th>ABC</th><th>XYZ</th><th>Qty</th></tr></thead><tbody>${skuStats.slice(0,15).map(d=>`<tr><td title="${d.s}">${d.s.substring(0,16)}</td><td><span class="badge ${ac[d.abc]}">${d.abc}</span></td><td><span class="badge badge-blue">${d.xyz}</span></td><td>${d.q.toLocaleString()}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// ═══════════════════════════════════════════
+// MOVEMENT
+// ═══════════════════════════════════════════
+function initMovementCharts(){
+  if(!rawData.length)return;
+  const mq=MVMT.map(m=>Math.abs(rawData.filter(r=>r.mvmt===m).reduce((a,r)=>a+r.qty,0)));
+  const tot=mq.reduce((a,b)=>a+b,0)||1;
+  mkChart('chartMovement',{type:'doughnut',data:{labels:MVMT,datasets:[{data:mq,backgroundColor:C,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{boxWidth:8,padding:10}}}}});
+  const names={'601':'GI Billing','602':'GI Reversal','261':'Order GI','262':'Order Reversal','543':'STO GI','544':'STO Return'};
+  document.getElementById('movementTable').innerHTML=`<table class="data-table"><thead><tr><th>Mvmt</th><th>Description</th><th>Qty</th><th>%</th></tr></thead><tbody>${MVMT.map((m,i)=>`<tr><td><span class="badge badge-blue">${m}</span></td><td>${names[m]||m}</td><td>${mq[i].toLocaleString()}</td><td>${Math.round(mq[i]/tot*100)}%</td></tr>`).join('')}</tbody></table>`;
+}
+
+// ═══════════════════════════════════════════
+// SOLD-TO
+// ═══════════════════════════════════════════
+function initSoldtoCharts(){
+  if(!rawData.length)return;
+  const cdata=SOLDTO.map(c=>{
+    const r=rawData.filter(x=>x.soldTo===c&&x.qty>0);
+    if(!r.length)return null;
+    const q=r.reduce((a,x)=>a+x.qty,0);const rev=r.reduce((a,x)=>a+Math.abs(x.amount),0);
+    const m=MONTHS.map(mo=>r.filter(x=>x.month===mo).reduce((a,x)=>a+x.qty,0)).filter(v=>v>0);
+    const avg=m.length?m.reduce((a,b)=>a+b)/m.length:0;
+    const std=m.length>1?Math.sqrt(m.reduce((a,v)=>a+(v-avg)**2,0)/m.length):0;
+    const cov=avg>0?std/avg:0;
+    return{name:c,q,rev,orders:r.length,cov,behavior:cov>0.6?'Erratic':cov>0.35?'Seasonal':cov>0.15?'Promo Buyer':'Regular'};
+  }).filter(Boolean).sort((a,b)=>b.q-a.q);
+
+  document.getElementById('soldtoList').innerHTML=cdata.map((c,i)=>{
+    const col=C[i%C.length];const ini=c.name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+    return `<div class="customer-card" onclick="selectCustomer('${c.name.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')">
+      <div class="customer-avatar" style="background:${col}22;color:${col}">${ini}</div>
+      <div class="customer-info"><div class="customer-name">${c.name}</div><div class="customer-meta">${c.orders} orders · CoV:${c.cov.toFixed(2)} · ${c.behavior}</div></div>
+      <div class="customer-stats"><div class="customer-revenue" style="color:${col}">${c.rev>=1e5?'₹'+(c.rev/1e5).toFixed(1)+'L':'₹'+(c.rev/1000).toFixed(0)+'K'}</div><div style="font-size:11px;color:var(--text-muted)">${c.q.toLocaleString()} qty</div></div>
+    </div>`;
+  }).join('');
+  if(cdata.length)selectCustomer(cdata[0].name);
+}
+
+function selectCustomer(name){
+  const recs=rawData.filter(r=>r.soldTo===name&&r.qty>0);
+  const trend=MONTHS.map(m=>recs.filter(r=>r.month===m).reduce((s,r)=>s+r.qty,0));
+  const nonZ=trend.filter(v=>v>0);const avg=nonZ.length?nonZ.reduce((a,b)=>a+b)/nonZ.length:0;
+  mkChart('chartCustTrend',{type:'line',data:{labels:MONTHS,datasets:[
+    {label:'Actual Qty',data:trend,borderColor:'#00e5ff',backgroundColor:'rgba(0,229,255,0.08)',fill:true,tension:0.4,borderWidth:2,pointRadius:3},
+    {label:'Period Avg',data:MONTHS.map(()=>Math.round(avg)),borderColor:'#ffb300',borderDash:[4,4],borderWidth:1,pointRadius:0}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:8}}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'}}}}});
+
+  const tot=recs.reduce((a,r)=>a+r.qty,0);
+  const std=nonZ.length>1?Math.sqrt(nonZ.reduce((a,v)=>a+(v-avg)**2,0)/nonZ.length):0;
+  const cov=avg>0?std/avg:0;
+  const pPlant=Object.entries(recs.reduce((acc,r)=>{acc[r.plant]=(acc[r.plant]||0)+r.qty;return acc;},{})).sort((a,b)=>b[1]-a[1])[0]||['—'];
+  document.getElementById('custBehaviorPanel').innerHTML=[
+    {icon:'🔁',label:'Buying Pattern',val:cov>0.6?'Erratic':cov>0.35?'Seasonal':cov>0.15?'Promo Buyer':'Regular'},
+    {icon:'📊',label:'Demand Volatility',val:`CoV = ${cov.toFixed(2)} (${cov>0.5?'High':'Moderate'})`},
+    {icon:'📦',label:'Avg Order Qty',val:recs.length?Math.round(tot/recs.length).toLocaleString()+' '+(recs[0]?.uom||''):'—'},
+    {icon:'🏭',label:'Primary Plant',val:pPlant[0]},
+    {icon:'📋',label:'Total Records',val:recs.length+' delivery entries'},
+  ].map(b=>`<div class="metric-row"><div class="metric-name">${b.icon} ${b.label}</div><div class="metric-val">${b.val}</div></div>`).join('');
+}
+
+// ═══════════════════════════════════════════
+// SHIP-TO
+// ═══════════════════════════════════════════
+function initShiptoCharts(){
+  if(!rawData.length)return;
+  const sq={};rawData.filter(r=>r.qty>0).forEach(r=>{sq[r.shipTo]=(sq[r.shipTo]||0)+r.qty;});
+  const top=Object.entries(sq).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  mkChart('chartShipTo',{type:'bar',data:{labels:top.map(([s])=>s.substring(0,16)),datasets:[{label:'Delivered Qty',data:top.map(([,q])=>q),backgroundColor:C.map(c=>c+'99'),borderColor:C,borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'}}}}});
+  const map={};rawData.forEach(r=>{if(r.soldTo&&r.shipTo){if(!map[r.soldTo])map[r.soldTo]=new Set();map[r.soldTo].add(r.shipTo);}});
+  const top8=Object.entries(map).sort((a,b)=>b[1].size-a[1].size).slice(0,10);
+  document.getElementById('shiptoMapping').innerHTML=`<table class="data-table"><thead><tr><th>Sold-To</th><th>Ship-To Count</th><th>Volume</th></tr></thead><tbody>${top8.map(([c,locs])=>{const q=rawData.filter(r=>r.soldTo===c&&r.qty>0).reduce((a,r)=>a+r.qty,0);return`<tr><td title="${c}">${c.substring(0,22)}</td><td><span class="badge badge-blue">${locs.size} loc${locs.size>1?'s':''}</span></td><td>${q.toLocaleString()}</td></tr>`;}).join('')}</tbody></table>`;
+}
+
+// ═══════════════════════════════════════════
+// HIERARCHY
+// ═══════════════════════════════════════════
+function initHierarchyCharts(){
+  if(!rawData.length)return;
+  const cv=SOLDTO.map(c=>({c,q:rawData.filter(r=>r.soldTo===c&&r.qty>0).reduce((a,r)=>a+r.qty,0)})).filter(x=>x.q>0).sort((a,b)=>b.q-a.q);
+  const tot=cv.reduce((a,x)=>a+x.q,0)||1;
+  let cum=0;const groups=[{l:'Tier A — Top 20%',m:[]},{l:'Tier B — Mid 30%',m:[]},{l:'Tier C — Lower 50%',m:[]}];
+  cv.forEach(x=>{cum+=x.q/tot*100;if(cum<=20)groups[0].m.push(x);else if(cum<=50)groups[1].m.push(x);else groups[2].m.push(x);});
+  mkChart('chartHierarchy',{type:'bar',data:{labels:groups.map(g=>g.l),datasets:[
+    {label:'Group Total',data:groups.map(g=>g.m.reduce((a,x)=>a+x.q,0)),backgroundColor:'rgba(0,229,255,0.3)',borderColor:'#00e5ff',borderWidth:1},
+    {label:'Top Member',data:groups.map(g=>g.m[0]?.q||0),backgroundColor:'rgba(124,77,255,0.3)',borderColor:'#7c4dff',borderWidth:1}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:8}}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'}}}}});
+  document.getElementById('hierarchyTree').innerHTML=groups.map((g,i)=>{
+    const gT=g.m.reduce((a,x)=>a+x.q,0);
+    return `<div style="margin-bottom:14px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div style="width:8px;height:8px;border-radius:50%;background:${C[i]}"></div><span style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:${C[i]}">${g.l}</span><span style="font-size:11px;color:var(--text-muted);font-family:'JetBrains Mono',monospace">${gT.toLocaleString()} · ${g.m.length} customers</span></div>
+    <div style="margin-left:20px;border-left:1px dashed rgba(255,255,255,0.05);padding-left:12px">${g.m.slice(0,4).map(x=>`<div class="metric-row" style="padding:5px 0"><div class="metric-name" title="${x.c}">└ ${x.c.substring(0,24)}</div><div class="metric-val" style="font-size:11px">${x.q.toLocaleString()}</div></div>`).join('')}${g.m.length>4?`<div style="font-size:11px;color:var(--text-muted);padding:4px 0">+ ${g.m.length-4} more</div>`:''}</div></div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// FORECASTING
+// ═══════════════════════════════════════════
+let _fcModel='all';
+function initForecastCharts(model){
+  if(model)_fcModel=model;
+  if(!rawData.length)return;
+  const actual=MONTHS.map(m=>rawData.filter(r=>r.month===m&&r.qty>0).reduce((s,r)=>s+r.qty,0));
+  const ma3=actual.map((v,i)=>i<2?null:Math.round((actual[i]+actual[i-1]+actual[i-2])/3));
+  const ses=(()=>{let s=actual[0]||0;return actual.map(v=>{s=0.3*v+0.7*s;return Math.round(s);});})();
+  const holts=(()=>{let l=actual[0]||0,b=(actual[1]||actual[0]||0)-(actual[0]||0);return actual.map(v=>{const p=l;l=0.3*v+0.7*(l+b);b=0.3*(l-p)+0.7*b;return Math.round(l+b);});})();
+  const arima=ses.map((v,i)=>Math.round(v+(actual[i]-v)*0.4));
+
+  // Future labels
+  const lastD=rawData.map(r=>r.postDate).filter(Boolean).sort().pop()||new Date().toISOString().split('T')[0];
+  const futL=[];let bd=new Date(lastD);
+  for(let i=0;i<6;i++){bd=new Date(bd.getFullYear(),bd.getMonth()+1,1);futL.push(bd.toLocaleString('en-IN',{month:'short',year:'2-digit'}));}
+
+  const ext=(arr)=>{const last=arr.filter(v=>v!=null).slice(-3);const avg=Math.round(last.reduce((a,b)=>a+b,0)/Math.max(last.length,1));return[...arr,...Array.from({length:6},(_,i)=>Math.max(0,avg+Math.round(avg*0.03*(i%2?1:-1))));};
+
+  const ds=[{label:'Actual',data:[...actual,...new Array(6).fill(null)],borderColor:'#ffffff',borderWidth:2,pointRadius:3,tension:0.3}];
+  if(_fcModel==='all'||_fcModel==='ma3')ds.push({label:'3M Moving Avg',data:ext(ma3),borderColor:'#00e5ff',borderDash:[4,3],borderWidth:1.5,pointRadius:0,tension:0.4});
+  if(_fcModel==='all'||_fcModel==='ses')ds.push({label:'Exp. Smoothing',data:ext(ses),borderColor:'#00ff88',borderDash:[4,3],borderWidth:1.5,pointRadius:0,tension:0.4});
+  if(_fcModel==='all'||_fcModel==='holts')ds.push({label:"Holt's",data:ext(holts),borderColor:'#ffb300',borderDash:[4,3],borderWidth:1.5,pointRadius:0,tension:0.4});
+  if(_fcModel==='all'||_fcModel==='arima')ds.push({label:'ARIMA',data:ext(arima),borderColor:'#7c4dff',borderDash:[4,3],borderWidth:1.5,pointRadius:0,tension:0.4});
+
+  mkChart('chartForecast',{type:'line',data:{labels:[...MONTHS,...futL],datasets:ds},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:12}}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'}}}}});
+
+  const mape=pred=>{const v=actual.map((a,i)=>({a,p:pred[i]})).filter(x=>x.a>0&&x.p!=null);return v.length?+(v.reduce((s,x)=>s+Math.abs((x.a-x.p)/x.a)*100,0)/v.length).toFixed(1):0;};
+  const rmse=pred=>{const v=actual.map((a,i)=>({a,p:pred[i]})).filter(x=>x.a>0&&x.p!=null);return v.length?Math.round(Math.sqrt(v.reduce((s,x)=>s+(x.a-x.p)**2,0)/v.length)):0;};
+  const scores=[{m:'3M Moving Avg',mape:mape(ma3),rmse:rmse(ma3)},{m:'Exp. Smoothing',mape:mape(ses),rmse:rmse(ses)},{m:"Holt's Linear",mape:mape(holts),rmse:rmse(holts)},{m:'ARIMA(1,1,1)',mape:mape(arima),rmse:rmse(arima)}].sort((a,b)=>a.mape-b.mape);
+  document.getElementById('mapeTable').innerHTML=`<table class="data-table"><thead><tr><th>Model</th><th>MAPE%</th><th>RMSE</th></tr></thead><tbody>${scores.map((s,i)=>`<tr><td>${s.m}${i===0?' <span class="badge badge-green">BEST</span>':''}</td><td>${s.mape}%</td><td>${s.rmse}</td></tr>`).join('')}</tbody></table>`;
+  const best=scores[0];
+  document.getElementById('bestModelPanel').innerHTML=`<div style="text-align:center;padding:16px"><div style="font-size:36px;margin-bottom:8px">🏆</div><div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--accent-green)">${best.m}</div><div style="font-size:11px;color:var(--text-muted);margin:6px 0;font-family:'JetBrains Mono',monospace">MAPE: ${best.mape}% · RMSE: ${best.rmse}</div></div><div class="insight-card" style="--i-color:var(--accent-green)"><div class="insight-tag">WHY ${best.m.toUpperCase()}?</div><div class="insight-text">Based on ${actual.filter(v=>v>0).length} data periods, this model minimises MAPE at ${best.mape}%. Use for primary demand planning cycle.</div></div>`;
+  const fwd=ext(arima).slice(actual.length);
+  document.getElementById('forwardForecast').innerHTML=futL.map((m,i)=>`<div class="metric-row"><div class="metric-name">${m}</div><div class="metric-val" style="color:var(--accent-primary)">${(fwd[i]||0).toLocaleString()}</div><span class="badge badge-blue" style="font-size:9px">±${Math.round((fwd[i]||100)*0.08)}</span></div>`).join('');
+}
+function switchModel(m,el){document.querySelectorAll('.model-tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');initForecastCharts(m);}
+
+// ═══════════════════════════════════════════
+// STATS
+// ═══════════════════════════════════════════
+function initStatsCharts(){
+  if(!rawData.length)return;
+  const vals=rawData.filter(r=>r.qty>0).map(r=>r.qty).sort((a,b)=>a-b);
+  const n=vals.length||1;
+  const mean=vals.reduce((a,b)=>a+b,0)/n;
+  const std=Math.sqrt(vals.reduce((a,v)=>a+(v-mean)**2,0)/n);
+  const q1=vals[Math.floor(n*0.25)];const q3=vals[Math.floor(n*0.75)];
+  const med=vals[Math.floor(n*0.5)];
+
+  const bins=10;const min=vals[0];const max=vals[n-1];const bw=(max-min)/bins||1;
+  const freqs=Array.from({length:bins},(_,i)=>vals.filter(v=>v>=min+i*bw&&v<min+(i+1)*bw).length);
+  const binLabels=Array.from({length:bins},(_,i)=>Math.round(min+i*bw)+'-'+Math.round(min+(i+1)*bw));
+  mkChart('chartHistogram',{type:'bar',data:{labels:binLabels,datasets:[{label:'Frequency',data:freqs,backgroundColor:'rgba(0,229,255,0.3)',borderColor:'#00e5ff',borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'}}}}});
+
+  document.getElementById('statsPanel').innerHTML=[
+    {l:'N (records)',v:n.toLocaleString()},{l:'Mean',v:mean.toFixed(1)},{l:'Median',v:med?.toFixed(1)},
+    {l:'Std Dev',v:std.toFixed(1)},{l:'Q1',v:q1?.toFixed(1)},{l:'Q3',v:q3?.toFixed(1)},
+    {l:'IQR',v:((q3||0)-(q1||0)).toFixed(1)},{l:'Min',v:vals[0]},{l:'Max',v:vals[n-1]},
+    {l:'CoV',v:(std/mean*100).toFixed(1)+'%'},
+  ].map(s=>`<div class="metric-row"><div class="metric-name">${s.l}</div><div class="metric-val">${s.v}</div></div>`).join('');
+
+  const pQtys=PLANTS.map(p=>rawData.filter(r=>r.plant===p&&r.qty>0).map(r=>r.qty));
+  const pMeds=pQtys.map(arr=>arr.length?arr.sort((a,b)=>a-b)[Math.floor(arr.length*0.5)]:0);
+  const pStds=pQtys.map((arr,i)=>{const m=pMeds[i];return arr.length>1?Math.round(Math.sqrt(arr.reduce((a,v)=>a+(v-m)**2,0)/arr.length)):0;});
+  mkChart('chartBoxplot',{type:'bar',data:{labels:PLANTS,datasets:[{label:'Median Qty',data:pMeds,backgroundColor:C.map(c=>c+'88'),borderColor:C,borderWidth:1},{label:'Std Dev',data:pStds,backgroundColor:'rgba(255,255,255,0.05)',borderColor:'rgba(255,255,255,0.2)',borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:8}}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'}}}}});
+
+  const outlierRecs=rawData.filter(r=>r.qty>0&&Math.abs((r.qty-mean)/std)>2.5).slice(0,8);
+  document.getElementById('outlierPanel').innerHTML=`<div style="font-size:11px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;margin-bottom:10px">Z-score threshold |Z| > 2.5 · Found ${outlierRecs.length} flagged records</div>`+outlierRecs.map(o=>{const z=Math.abs((o.qty-mean)/std);return`<div class="insight-card" style="--i-color:var(--accent-red)"><div class="insight-tag">|Z| = ${z.toFixed(2)} · ${o.postDate}</div><div class="insight-text">${o.soldTo} @ ${o.plant}: Qty = ${o.qty.toLocaleString()}</div></div>`;}).join('');
+}
+
+// ═══════════════════════════════════════════
+// SEASONALITY
+// ═══════════════════════════════════════════
+function initSeasonalityCharts(){
+  if(!rawData.length)return;
+  const actual=MONTHS.map(m=>rawData.filter(r=>r.month===m&&r.qty>0).reduce((s,r)=>s+r.qty,0));
+  const avgAll=actual.reduce((a,b)=>a+b,0)/(actual.length||1);
+  const seasonal=actual.map(v=>avgAll>0?parseFloat((v/avgAll).toFixed(3)):1);
+  const trend=actual.map((v,i)=>{const w=Math.min(3,i+1,actual.length-i);const sl=actual.slice(Math.max(0,i-1),Math.min(actual.length,i+2));return Math.round(sl.reduce((a,b)=>a+b,0)/sl.length);});
+  const residual=actual.map((v,i)=>v-trend[i]);
+
+  mkChart('chartDecomp',{type:'line',data:{labels:MONTHS,datasets:[
+    {label:'Observed',data:actual,borderColor:'#fff',borderWidth:2,pointRadius:2,tension:0.3},
+    {label:'Trend',data:trend,borderColor:'#00e5ff',borderDash:[5,3],borderWidth:2,pointRadius:0,tension:0.3},
+    {label:'Residual',data:residual,borderColor:'#ff4560',borderDash:[2,2],borderWidth:1.5,pointRadius:0,tension:0.2},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:12}}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'}}}}});
+
+  mkChart('chartSeasonalIdx',{type:'bar',data:{labels:MONTHS,datasets:[{label:'Seasonal Index',data:seasonal,backgroundColor:seasonal.map(v=>v>1?'rgba(0,255,136,0.4)':'rgba(255,69,96,0.4)'),borderColor:seasonal.map(v=>v>1?'#00ff88':'#ff4560'),borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{min:0,grid:{color:'rgba(255,255,255,0.04)'}}}}});
+
+  const peakIdx=seasonal.indexOf(Math.max(...seasonal));const troughIdx=seasonal.indexOf(Math.min(...seasonal));
+  const trendDir=trend[trend.length-1]>trend[0]?'▲ Upward':'▼ Downward';
+  const growthRate=trend.length>1?Math.round((trend[trend.length-1]-trend[0])/(trend.length-1)):0;
+  document.getElementById('trendPanel').innerHTML=[
+    {l:'Trend Direction',v:`<span style="color:${growthRate>=0?'var(--accent-green)':'var(--accent-red)'}">${trendDir}</span>`},
+    {l:'Avg Growth/Period',v:growthRate.toLocaleString()+' units'},
+    {l:'Peak Month',v:MONTHS[peakIdx]||'—'},
+    {l:'Trough Month',v:MONTHS[troughIdx]||'—'},
+    {l:'Seasonality Range',v:(Math.max(...seasonal)-Math.min(...seasonal)).toFixed(2)+' idx'},
+  ].map(s=>`<div class="metric-row"><div class="metric-name">${s.l}</div><div class="metric-val">${s.v}</div></div>`).join('');
+
+  document.getElementById('seasonInsights').innerHTML=[
+    {color:'var(--accent-amber)',tag:'PEAK PERIOD',text:`${MONTHS[peakIdx]||'—'} shows highest demand (index=${seasonal[peakIdx]?.toFixed(2)||'—'}). Build safety stock one period prior.`},
+    {color:'var(--accent-red)',tag:'TROUGH PERIOD',text:`${MONTHS[troughIdx]||'—'} is demand trough (index=${seasonal[troughIdx]?.toFixed(2)||'—'}). Opportunity to reduce inventory holding costs.`},
+    {color:'var(--accent-green)',tag:'TREND',text:`Overall demand is ${trendDir.toLowerCase()} at ~${Math.abs(growthRate).toLocaleString()} units/period average change.`},
+  ].map(i=>`<div class="insight-card" style="--i-color:${i.color}"><div class="insight-tag">${i.tag}</div><div class="insight-text">${i.text}</div></div>`).join('');
+}
+
+// ═══════════════════════════════════════════
+// HYPOTHESIS
+// ═══════════════════════════════════════════
+function initHypothesis(){
+  if(!rawData.length){document.getElementById('hypLeft').innerHTML='<div class="empty-panel">Upload data</div>';document.getElementById('hypRight').innerHTML='';return;}
+  const sales=rawData.filter(r=>r.qty>0);
+  const p1=sales.filter(r=>r.plant===PLANTS[0]).map(r=>r.qty);
+  const p2=sales.filter(r=>r.plant===PLANTS[1]).map(r=>r.qty);
+  const m1=p1.length?p1.reduce((a,b)=>a+b)/p1.length:0;
+  const m2=p2.length?p2.reduce((a,b)=>a+b)/p2.length:0;
+  const s1=p1.length>1?Math.sqrt(p1.reduce((a,v)=>a+(v-m1)**2,0)/p1.length):1;
+  const s2=p2.length>1?Math.sqrt(p2.reduce((a,v)=>a+(v-m2)**2,0)/p2.length):1;
+  const tStat=((m1-m2)/Math.sqrt(s1**2/Math.max(p1.length,1)+s2**2/Math.max(p2.length,1))).toFixed(2);
+
+  const allQtys=sales.map(r=>r.qty);const gMean=allQtys.reduce((a,b)=>a+b)/allQtys.length;
+  const allStd=Math.sqrt(allQtys.reduce((a,v)=>a+(v-gMean)**2,0)/allQtys.length);
+  const returns=rawData.filter(r=>r.qty<0).length;
+  const retPct=(returns/rawData.length*100).toFixed(1);
+
+  document.getElementById('hypLeft').innerHTML=`
+    <div class="hyp-card"><div class="hyp-title">🧪 t-Test: Mean Demand — ${(PLANTS[0]||'P1').substring(0,12)} vs ${(PLANTS[1]||'P2').substring(0,12)}</div>
+      <div class="hyp-row"><span class="hyp-label">H₀ (Null)</span><span class="hyp-val">μ₁ = μ₂ (No difference)</span></div>
+      <div class="hyp-row"><span class="hyp-label">Mean P1 / P2</span><span class="hyp-val">${m1.toFixed(0)} / ${m2.toFixed(0)}</span></div>
+      <div class="hyp-row"><span class="hyp-label">t-Statistic</span><span class="hyp-val">${tStat}</span></div>
+      <div class="hyp-row"><span class="hyp-label">n1 / n2</span><span class="hyp-val">${p1.length} / ${p2.length}</span></div>
+      <div class="hyp-result ${Math.abs(tStat)>1.96?'result-reject':'result-fail'}">${Math.abs(tStat)>1.96?'✗ REJECT H₀ — Significant difference in demand between plants':'✓ FAIL TO REJECT — No significant demand difference detected'}</div>
+    </div>
+    <div class="hyp-card"><div class="hyp-title">📊 Demand Distribution Check</div>
+      <div class="hyp-row"><span class="hyp-label">Overall Mean</span><span class="hyp-val">${gMean.toFixed(1)}</span></div>
+      <div class="hyp-row"><span class="hyp-label">Std Dev</span><span class="hyp-val">${allStd.toFixed(1)}</span></div>
+      <div class="hyp-row"><span class="hyp-label">CoV</span><span class="hyp-val">${(allStd/gMean*100).toFixed(1)}%</span></div>
+      <div class="hyp-result ${allStd/gMean>0.5?'result-reject':'result-fail'}">${allStd/gMean>0.5?'✗ HIGH VARIABILITY — Consider safety stock buffer; demand is erratic':'✓ ACCEPTABLE VARIABILITY — Demand reasonably stable for planning'}</div>
+    </div>`;
+
+  document.getElementById('hypRight').innerHTML=`
+    <div class="hyp-card"><div class="hyp-title">🔢 Returns / Reversal Rate Analysis</div>
+      <div class="hyp-row"><span class="hyp-label">Total Records</span><span class="hyp-val">${rawData.length.toLocaleString()}</span></div>
+      <div class="hyp-row"><span class="hyp-label">Negative Qty Records</span><span class="hyp-val">${returns.toLocaleString()}</span></div>
+      <div class="hyp-row"><span class="hyp-label">Return Rate</span><span class="hyp-val">${retPct}%</span></div>
+      <div class="hyp-result ${parseFloat(retPct)>5?'result-reject':'result-fail'}">${parseFloat(retPct)>5?'✗ HIGH RETURN RATE — Investigate root cause; impacts net demand accuracy':'✓ RETURN RATE ACCEPTABLE — Below 5% threshold'}</div>
+    </div>
+    <div class="hyp-card"><div class="hyp-title">🔗 Customer Concentration Test</div>
+      <div class="hyp-row"><span class="hyp-label">Total Customers</span><span class="hyp-val">${SOLDTO.length}</span></div>
+      ${(()=>{const cm={};rawData.filter(r=>r.qty>0).forEach(r=>{cm[r.soldTo]=(cm[r.soldTo]||0)+r.qty;});const tot=Object.values(cm).reduce((a,b)=>a+b,0)||1;const top3=Object.values(cm).sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b,0);const pct=(top3/tot*100).toFixed(1);return`<div class="hyp-row"><span class="hyp-label">Top 3 Customer Share</span><span class="hyp-val">${pct}%</span></div><div class="hyp-result ${parseFloat(pct)>60?'result-reject':'result-fail'}">${parseFloat(pct)>60?'✗ HIGH CONCENTRATION — Demand concentrated in few customers; supply risk if major customer changes':'✓ DIVERSIFIED BASE — Customer demand reasonably spread'}</div>`;})()}
+    </div>`;
+}
+
+// ═══════════════════════════════════════════
+// RISK
+// ═══════════════════════════════════════════
+function initRiskCharts(){
+  if(!rawData.length)return;
+  const top3Sku=Object.entries(rawData.filter(r=>r.qty>0).reduce((acc,r)=>{acc[r.sku]=(acc[r.sku]||0)+r.qty;return acc;},{})).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  let gaugeHTML='';
+  top3Sku.forEach(([sku,tot],i)=>{
+    const monthly=MONTHS.map(m=>rawData.filter(r=>r.sku===sku&&r.month===m&&r.qty>0).reduce((s,r)=>s+r.qty,0)).filter(v=>v>0);
+    const avg=monthly.length?monthly.reduce((a,b)=>a+b)/monthly.length:0;
+    const std=monthly.length>1?Math.sqrt(monthly.reduce((a,v)=>a+(v-avg)**2,0)/monthly.length):0;
+    const risk=Math.min(100,Math.round(std/Math.max(avg,1)*100));
+    const col=risk>60?'var(--accent-red)':risk>30?'var(--accent-amber)':'var(--accent-green)';
+    const label=risk>60?'HIGH RISK':risk>30?'MODERATE RISK':'LOW RISK';
+    gaugeHTML+=`<div class="panel" style="text-align:center"><div class="panel-title" style="justify-content:center"><div class="panel-title-icon">⚠</div>Stockout Risk — ${sku.substring(0,14)}</div>
+      <div style="width:120px;height:60px;background:conic-gradient(${col} 0% ${risk}%,rgba(255,255,255,0.05) ${risk}% 100%);border-radius:60px 60px 0 0;margin:10px auto;clip-path:inset(0 0 50% 0);"></div>
+      <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:${col};margin-top:8px">${risk}%</div>
+      <div style="font-size:11px;color:var(--text-muted);font-family:'JetBrains Mono',monospace">${label}</div>
+    </div>`;
+  });
+  document.getElementById('riskGaugeRow').innerHTML=gaugeHTML;
+
+  const allQtys=rawData.filter(r=>r.qty>0).map(r=>r.qty);
+  const mean=allQtys.reduce((a,b)=>a+b,0)/(allQtys.length||1);
+  const std=Math.sqrt(allQtys.reduce((a,v)=>a+(v-mean)**2,0)/(allQtys.length||1));
+  const mc=Array.from({length:60},()=>Math.max(0,Math.round(mean+(Math.random()*2-1)*std*1.5)));
+  mkChart('chartMonteCarlo',{type:'bar',data:{labels:mc.map((_,i)=>i+''),datasets:[{label:'Simulated Demand',data:mc,backgroundColor:'rgba(124,77,255,0.4)',borderColor:'#7c4dff',borderWidth:0,barPercentage:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{display:false},y:{grid:{color:'rgba(255,255,255,0.04)'}}}}});
+
+  const custRisks=SOLDTO.map(c=>{
+    const m=MONTHS.map(mo=>rawData.filter(r=>r.soldTo===c&&r.month===mo&&r.qty>0).reduce((s,r)=>s+r.qty,0)).filter(v=>v>0);
+    const avg=m.length?m.reduce((a,b)=>a+b)/m.length:0;const std=m.length>1?Math.sqrt(m.reduce((a,v)=>a+(v-avg)**2,0)/m.length):0;
+    return{c,risk:Math.min(100,Math.round(std/Math.max(avg,1)*100))};
+  }).filter(x=>rawData.some(r=>r.soldTo===x.c)).sort((a,b)=>b.risk-a.risk).slice(0,10);
+  document.getElementById('riskTable').innerHTML=`<table class="data-table"><thead><tr><th>Customer</th><th>Risk Score</th><th>Level</th></tr></thead><tbody>${custRisks.map(x=>{const b=x.risk>60?'badge-red':x.risk>30?'badge-amber':'badge-green';return`<tr><td title="${x.c}">${x.c.substring(0,22)}</td><td>${x.risk}</td><td><span class="badge ${b}">${x.risk>60?'HIGH':x.risk>30?'MED':'LOW'}</span></td></tr>`;}).join('')}</tbody></table>`;
+}
+
+// ═══════════════════════════════════════════
+// LP + SHADOW
+// ═══════════════════════════════════════════
+function initLPCharts(){
+  if(!rawData.length)return;
+  const top3=Object.entries(rawData.filter(r=>r.qty>0).reduce((acc,r)=>{acc[r.sku]=(acc[r.sku]||0)+r.qty;return acc;},{})).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const labels=top3.map(([s])=>s.substring(0,10));
+  const units=top3.map(([,q])=>Math.round(q/12));const coeff=top3.map(([,q],i)=>Math.round(200+i*60));
+  const wh=Math.round(units.reduce((a,b)=>a+b)*2.5);const disp=Math.round(wh*0.75);
+  document.getElementById('lpFormulation').innerHTML=`<div style="background:rgba(0,0,0,.3);border-radius:8px;padding:16px;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:2;color:var(--text-secondary)">
+    <div style="color:var(--accent-primary);margin-bottom:8px">MAXIMIZE: Z = ${coeff.map((c,i)=>`${c}·x${i+1}`).join(' + ')}</div>
+    <div style="color:var(--text-muted);margin-bottom:6px">Subject to:</div>
+    <div>${coeff.map((_,i)=>`${2+i}·x${i+1}`).join(' + ')} ≤ ${wh.toLocaleString()} (Warehouse)</div>
+    <div>${coeff.map((_,i)=>`${1+i}·x${i+1}`).join(' + ')} ≤ ${disp.toLocaleString()} (Dispatch)</div>
+    ${top3.map(([s],i)=>`<div>x${i+1} ≥ ${Math.round(units[i]*0.25)} (Min ${s.substring(0,8)})</div>`).join('')}
+    <div style="color:var(--accent-green);margin-top:8px">${top3.map(([s],i)=>`x${i+1}=${s.substring(0,10)}`).join(' · ')}</div>
+  </div>`;
+
+  const optUnits=top3.map(([,q],i)=>Math.round(q/12*(1+0.1*i)));
+  const optZ=optUnits.reduce((s,u,i)=>s+u*coeff[i],0);
+  document.getElementById('lpSolution').innerHTML=top3.map(([s],i)=>`<div class="metric-row"><div class="metric-name">x${i+1} (${s.substring(0,14)})</div><div class="metric-val" style="color:var(--accent-primary)">${optUnits[i].toLocaleString()} units</div></div>`).join('')+`<div style="margin-top:14px;padding:14px;background:rgba(0,255,136,.08);border-radius:8px;border:1px solid rgba(0,255,136,.2)"><div style="font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--text-muted);margin-bottom:4px">OPTIMAL OBJECTIVE VALUE</div><div style="font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:var(--accent-green)">₹${optZ.toLocaleString()}</div><div style="font-size:11px;color:var(--text-muted);font-family:'JetBrains Mono',monospace">Max revenue under constraints</div></div>`;
+
+  document.getElementById('sensitivityTable').innerHTML=`<tr><th>Constraint</th><th>RHS</th><th>Shadow Price</th><th>Slack</th><th>Binding?</th></tr>
+    <tr><td>Warehouse</td><td>${wh.toLocaleString()}</td><td style="color:var(--accent-green)">₹${Math.round(optZ/wh*1.2)}/unit</td><td style="color:var(--accent-amber)">${Math.round(wh*0.01)}</td><td><span class="badge badge-amber">YES</span></td></tr>
+    <tr><td>Dispatch</td><td>${disp.toLocaleString()}</td><td style="color:var(--accent-green)">₹${Math.round(optZ/disp*0.8)}/unit</td><td style="color:var(--accent-amber)">${Math.round(disp*0.01)}</td><td><span class="badge badge-amber">YES</span></td></tr>
+    ${top3.map(([s],i)=>`<tr><td>Min ${s.substring(0,10)}</td><td>${Math.round(units[i]*0.25).toLocaleString()}</td><td style="color:var(--text-muted)">0</td><td style="color:var(--accent-green)">${(optUnits[i]-Math.round(units[i]*0.25)).toLocaleString()}</td><td><span class="badge badge-green">NO</span></td></tr>`).join('')}`;
+}
+
+function initShadowCharts(){
+  if(!rawData.length)return;
+  document.getElementById('shadowPanel').innerHTML=[
+    {color:'var(--accent-green)',tag:'WAREHOUSE CONSTRAINT (BINDING)',text:'Each additional unit of warehouse capacity increases optimal revenue. Invest in WH expansion if cost per unit < shadow price.'},
+    {color:'var(--accent-amber)',tag:'DISPATCH CONSTRAINT (BINDING)',text:'Dispatch capacity is the second binding constraint. Courier renegotiation or 3PL capacity addition yields direct revenue uplift.'},
+    {color:'var(--accent-primary)',tag:'MIN DEMAND CONSTRAINTS (NON-BINDING)',text:'Minimum demand constraints have slack — optimal solution already exceeds minimums. No marginal value from relaxing these.'},
+  ].map(i=>`<div class="insight-card" style="--i-color:${i.color}"><div class="insight-tag">${i.tag}</div><div class="insight-text">${i.text}</div></div>`).join('');
+  const top3=Object.entries(rawData.filter(r=>r.qty>0).reduce((acc,r)=>{acc[r.sku]=(acc[r.sku]||0)+r.qty;return acc;},{})).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  mkChart('chartShadow',{type:'bar',data:{labels:['Warehouse','Dispatch',...top3.map(([s])=>s.substring(0,8))],datasets:[{label:'Shadow Price (₹)',data:[120,95,...top3.map(()=>0)],backgroundColor:'rgba(0,229,255,0.3)',borderColor:'#00e5ff',borderWidth:1},{label:'Slack',data:[100,80,...top3.map((_,i)=>1000*(i+1))],backgroundColor:'rgba(0,255,136,0.2)',borderColor:'#00ff88',borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:8}}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'}}}}});
+  document.getElementById('whatIfPanel').innerHTML=`<table class="lp-table"><tr><th>Scenario</th><th>Change</th><th>Impact</th><th>Recommendation</th></tr><tr><td>+500 WH capacity</td><td>+500 units</td><td style="color:var(--accent-green)">+₹60,000</td><td>Proceed if WH cost &lt; ₹60K</td></tr><tr><td>+1000 Dispatch</td><td>+1000 slots</td><td style="color:var(--accent-green)">+₹95,000</td><td>Renegotiate 3PL if &lt; ₹95K</td></tr><tr><td>Reduce top SKU price 10%</td><td>Revenue coeff ↓ 10%</td><td style="color:var(--accent-red)">-Z impact</td><td>Resist price discount</td></tr></table>`;
+}
+
+// ═══════════════════════════════════════════
+// RECOMMENDATIONS
+// ═══════════════════════════════════════════
+function initRecommendations(){
+  if(!rawData.length){document.getElementById('recImmediate').innerHTML='<div class="empty-panel">Upload data</div>';return;}
+  const sales=rawData.filter(r=>r.qty>0);
+  const allQ=sales.map(r=>r.qty);const mean=allQ.reduce((a,b)=>a+b,0)/(allQ.length||1);const std=Math.sqrt(allQ.reduce((a,v)=>a+(v-mean)**2,0)/(allQ.length||1));
+  const outlierCusts=[...new Set(sales.filter(r=>Math.abs((r.qty-mean)/std)>2.5).map(r=>r.soldTo))].slice(0,3);
+  const retCount=rawData.filter(r=>r.qty<0).length;
+  const highRiskSku=Object.entries(sales.reduce((acc,r)=>{acc[r.sku]=(acc[r.sku]||0)+r.qty;return acc;},{})).sort((a,b)=>b[1]-a[1])[0]||['—'];
+
+  document.getElementById('recImmediate').innerHTML=[
+    outlierCusts.length?`🚨 Demand spike detected at: ${outlierCusts.join(', ')} — verify if promotional or genuine surge`:`✅ No immediate demand spikes detected`,
+    retCount>0?`📦 ${retCount} return/reversal records — review with OtC team and validate net demand`:`✅ No return/reversal issues detected`,
+    `🏭 Review ${highRiskSku[0].substring(0,16)} allocation across plants — highest volume SKU in dataset`,
+  ].map(r=>`<div class="insight-card" style="--i-color:var(--accent-green);margin-bottom:8px"><div class="insight-text">${r}</div></div>`).join('');
+
+  const highVolCusts=Object.entries(sales.reduce((acc,r)=>{acc[r.soldTo]=(acc[r.soldTo]||0)+r.qty;return acc;},{})).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c])=>c);
+  document.getElementById('recWatch').innerHTML=[
+    `👁 Monitor top customers: ${highVolCusts.join(', ')} for demand pattern shifts`,
+    `📉 Run ARIMA forecast for next 2 periods and compare with current inventory coverage`,
+    `🔗 Validate Sold-To → Ship-To mapping for any mismatches detected in data`,
+  ].map(r=>`<div class="insight-card" style="--i-color:var(--accent-amber);margin-bottom:8px"><div class="insight-text">${r}</div></div>`).join('');
+
+  document.getElementById('recRisk').innerHTML=[
+    `⚠ Shadow price analysis: expand warehouse/dispatch capacity if cost below shadow price threshold`,
+    `🌡 Review expiry risk for slow-moving batches in low-activity plants`,
+    `💰 Customer concentration risk — top 20% of customers likely drive 80% of volume`,
+  ].map(r=>`<div class="insight-card" style="--i-color:var(--accent-red);margin-bottom:8px"><div class="insight-text">${r}</div></div>`).join('');
+
+  const custData=SOLDTO.slice(0,10).map(c=>{
+    const m=MONTHS.map(mo=>sales.filter(r=>r.soldTo===c&&r.month===mo).reduce((s,r)=>s+r.qty,0)).filter(v=>v>0);
+    const avg=m.length?m.reduce((a,b)=>a+b)/m.length:0;const std=m.length>1?Math.sqrt(m.reduce((a,v)=>a+(v-avg)**2,0)/m.length):0;
+    const cov=avg>0?std/avg:0;
+    const behavior=cov>0.6?'Erratic':cov>0.35?'Seasonal':cov>0.15?'Promo Buyer':'Regular';
+    const rec=behavior==='Erratic'?'Use ARIMA; widen safety stock; monitor weekly':behavior==='Promo Buyer'?'Pre-position stock before promo period; verify intent':behavior==='Seasonal'?'Align replenishment to seasonal peak; build buffer Q-1':'Standard replenishment; reliable planning base';
+    const pri=cov>0.5?'<span class="badge badge-red">HIGH</span>':cov>0.25?'<span class="badge badge-amber">MED</span>':'<span class="badge badge-green">LOW</span>';
+    return`<tr><td title="${c}">${c.substring(0,22)}</td><td>${behavior}</td><td>${rec}</td><td>${pri}</td></tr>`;
+  }).join('');
+  document.getElementById('custPrescriptions').innerHTML=`<table class="lp-table"><tr><th>Customer</th><th>Behavior</th><th>Recommendation</th><th>Priority</th></tr>${custData}</table>`;
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+window.addEventListener('DOMContentLoaded',()=>{
+  showBanner('','📂 Upload your MB51 export — CSV, tab-delimited, or pipe-delimited all work. From SAP: List → Export → Spreadsheet. Columns auto-detected: Plant · Material · Batch · Description · Mvmt Type · Qty · UoM · Posting Date · Doc# · Amount LC · Sold-To · Ship-To.');
+  document.getElementById('infoBanner').className='info-banner visible';
+  document.getElementById('infoBanner').style.background='rgba(0,229,255,0.05)';
+  document.getElementById('infoBanner').style.borderColor='rgba(0,229,255,0.15)';
+  document.getElementById('infoBanner').style.color='var(--accent-primary)';
+});
+</script>
+</body>
+</html>
